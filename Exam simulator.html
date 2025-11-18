@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Campus Nexus — Exam Simulator (Glassmorphic Redesign)</title>
+
+<style>
+  :root {
+    --accent: #6fb7ff;
+    --danger: #ff6b6b;
+    --muted: #6b7280;
+    --card: rgba(255, 255, 255, 0.28);
+    --bg: linear-gradient(135deg, #dff1ff, #e2eaff, #ffffff);
+    --blur: blur(18px);
+  }
+
+  body {
+    margin: 0;
+    font-family: Inter, system-ui;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+    color: #0b1220;
+  }
+
+  .card {
+    width: 100%;
+    max-width: 760px;
+    background: var(--card);
+    backdrop-filter: var(--blur);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+  }
+
+  .title { font-size: 1.6rem; font-weight: 700; color: var(--accent); margin-bottom: 6px; }
+  .note { color: var(--muted); margin-bottom: 16px; }
+
+  input, select {
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(8px);
+    background: rgba(255, 255, 255, 0.5);
+    width: 100%;
+  }
+
+  button {
+    padding: 12px 16px;
+    border: none;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  button:hover { opacity: 0.9; }
+  .hidden { display: none; }
+
+  /* ============================
+       OPTION BUTTONS
+     ============================ */
+  .opt {
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.45);
+    backdrop-filter: blur(4px);
+    border: 1px solid transparent;
+    margin: 8px 0;
+    cursor: pointer;
+    transition: all .2s;
+  }
+
+  .opt:hover { background: rgba(255, 255, 255, 0.7); }
+  .opt.selected {
+    background: rgba(111, 183, 255, 0.25);
+    border-color: rgba(111, 183, 255, 0.5);
+  }
+
+  .timer {
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 1.25rem;
+  }
+
+  /* ============================
+       REPOSITIONED NAVIGATION
+     ============================ */
+  .header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .qnav-container {
+    display: flex;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: rgba(255,255,255,0.35);
+    backdrop-filter: blur(14px);
+    overflow-x: auto;
+    max-width: 60%;
+  }
+
+  .qnav-container::-webkit-scrollbar {
+    height: 6px;
+  }
+  .qnav-container::-webkit-scrollbar-thumb {
+    background: rgba(0,0,0,0.15);
+    border-radius: 10px;
+  }
+
+  .qnum {
+    min-width: 34px;
+    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.6);
+    font-weight: 600;
+    cursor: pointer;
+    position: relative;
+    transition: 0.2s;
+  }
+
+  .qnum:hover { transform: scale(1.06); }
+
+  .qnum.unanswered::after {
+    content: "";
+    width: 9px;
+    height: 9px;
+    background: var(--danger);
+    border-radius: 50%;
+    position: absolute;
+    top: 4px;
+    right: 4px;
+  }
+
+  /* MOBILE BEHAVIOR */
+  @media (max-width: 600px) {
+    .qnav-container {
+      max-width: 55%;
+      padding: 6px 8px;
+      gap: 6px;
+    }
+    .qnum {
+      min-width: 30px;
+      height: 30px;
+      font-size: 0.85rem;
+    }
+    .timer {
+      font-size: 1.15rem;
+    }
+  }
+
+  .trophy {
+    font-size: 4rem;
+    text-align: center;
+    animation: pop 0.8s ease-out;
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0.2); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* small toast for save feedback */
+  .toast {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 28px;
+    background: rgba(10,20,40,0.9);
+    color: white;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-weight: 600;
+    z-index: 999;
+    display:none;
+  }
+  body {
+  user-select: none;
+}
+</style>
+</head>
+
+<body>
+
+<!-- ============================
+       START SCREEN
+     ============================ -->
+<div class="card" id="startCard">
+  <div class="title">Campus Nexus — Exam Simulator</div>
+  <div class="note">Select quiz type and time limit to begin.</div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px;">
+    <input id="Time" type="number" min="1" placeholder="Time (minutes)" />
+    <select id="quizSelect">
+      <option value="reading">Reading & Writing</option>
+      <option value="math">Mathematics</option>
+    </select>
+  </div>
+
+  <button id="startBtn">Start Quiz</button>
+</div>
+
+<!-- ============================
+       QUIZ SCREEN
+     ============================ -->
+<div class="card hidden" id="quizCard">
+
+  <div class="header-bar">
+    <div class="timer" id="timerDisplay">⏱ 00:00</div>
+
+    <!-- REPOSITIONED NAVIGATION -->
+    <div class="qnav-container" id="qNav"></div>
+  </div>
+
+  <div id="qText" style="font-weight:700;margin:16px 0;font-size:1.2rem;">
+    Question text
+  </div>
+
+  <div id="opts"></div>
+
+  <div style="display:flex;gap:10px;margin-top:16px;">
+    <button id="prevBtn">Previous</button>
+    <button id="nextBtn">Next</button>
+  </div>
+</div>
+
+<!-- ============================
+       SUBMISSION SUCCESS
+     ============================ -->
+<div class="card hidden" id="submitCard">
+  <div class="trophy">🏆</div>
+  <div style="text-align:center;font-size:1.4rem;font-weight:700;color:var(--accent);margin-top:10px;">
+    Submission Successful
+  </div>
+  <button id="goResults" style="margin-top:20px;">View Results</button>
+</div>
+
+<!-- ============================
+       RESULTS SCREEN
+     ============================ -->
+<div class="card hidden" id="resultCard">
+  <div class="title">Results</div>
+  <div id="summary"></div>
+  <div id="review" style="margin-top:10px;"></div>
+  <button id="restart" style="margin-top:18px;">Back</button>
+</div>
+
+<div class="toast" id="toast">Saved attempt</div>
+
+<script type="module">
+/* ----------------------
+   FIREBASE (Guest Mode)
+   ---------------------- */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-app.js";
+import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/12.3.0/firebase-firestore.js";
+import { readingQuestions } from './questions-reading.js';
+import { mathQuestions } from './questions-math.js';
+
+/* Firebase config */
+const firebaseConfig = {
+  apiKey: "AIzaSyApxQE52QFd-Kw2bzy_8MNq0DSdHaTn5XI",
+  authDomain: "campus-nexus-994c6.firebaseapp.com",
+  projectId: "campus-nexus-994c6",
+  storageBucket: "campus-nexus-994c6.firebasestorage.app",
+  messagingSenderId: "876039311145",
+  appId: "1:876039311145:web:214f258db508402d95b138"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+/* ----------------------
+   DOM ELEMENTS
+   ---------------------- */
+const startCard = document.getElementById('startCard');
+const quizCard = document.getElementById('quizCard');
+const submitCard = document.getElementById('submitCard');
+const resultCard = document.getElementById('resultCard');
+
+const startBtn = document.getElementById('startBtn');
+const minutesInput = document.getElementById('Time');
+const select = document.getElementById('quizSelect');
+
+const timerDisplay = document.getElementById('timerDisplay');
+const qText = document.getElementById('qText');
+const optsEl = document.getElementById('opts');
+const qNav = document.getElementById('qNav');
+
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const goResults = document.getElementById('goResults');
+
+const summaryEl = document.getElementById('summary');
+const reviewEl = document.getElementById('review');
+const restartBtn = document.getElementById('restart');
+const toast = document.getElementById('toast');
+
+/* ----------------------
+   STATE
+   ---------------------- */
+let pool = [], idx = 0, answers = {}, interval = null, secsLeft = 0, initialSecs = 0;
+const deviceId = getOrCreateDeviceId();
+
+/* ----------------------
+   UTILITY
+   ---------------------- */
+function getOrCreateDeviceId() {
+  let id = localStorage.getItem('cn_device_id');
+  if (!id) {
+    id = 'cn-' + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem('cn_device_id', id);
+  }
+  return id;
+}
+
+function getAndIncrementAttemptNumber() {
+  let n = parseInt(localStorage.getItem('cn_attempt_count') || '0', 10);
+  n++;
+  localStorage.setItem('cn_attempt_count', n);
+  return n;
+}
+
+function showToast(msg = 'Saved') {
+  toast.textContent = msg;
+  toast.style.display = 'block';
+  setTimeout(() => toast.style.display = 'none', 2200);
+}
+
+/* ----------------------
+   START QUIZ
+   ---------------------- */
+startBtn.addEventListener('click', () => {
+  pool = select.value === 'reading' ? [...readingQuestions] : [...mathQuestions];
+  const mins = parseInt(minutesInput.value, 10);
+  if (isNaN(mins) || mins < 1) return alert('Enter valid minutes');
+
+  idx = 0;
+  answers = {};
+  secsLeft = mins * 60;
+  initialSecs = secsLeft;
+
+  startCard.classList.add('hidden');
+  quizCard.classList.remove('hidden');
+
+  startTimer();
+  render();
+  buildNav();
+});
+
+/* ----------------------
+   TIMER
+   ---------------------- */
+function startTimer() {
+  if (interval) clearInterval(interval);
+  timerDisplay.textContent = format(secsLeft);
+
+  interval = setInterval(() => {
+    secsLeft--;
+    timerDisplay.textContent = format(secsLeft);
+
+    if (secsLeft <= 0) showSubmitSuccess();
+  }, 1000);
+}
+
+function format(s) {
+  const m = Math.floor(s / 60).toString().padStart(2, '0');
+  const ss = (s % 60).toString().padStart(2, '0');
+  return `⏱ ${m}:${ss}`;
+}
+
+/* ----------------------
+   RENDER QUESTIONS
+   ---------------------- */
+function render() {
+  const q = pool[idx];
+  qText.textContent = q.q;
+  optsEl.innerHTML = '';
+
+  q.opts.forEach(([k, t]) => {
+    const el = document.createElement('div');
+    el.className = 'opt' + (answers[idx] === k ? ' selected' : '');
+    el.innerHTML = `<strong style="width:30px;display:inline-block">${k}</strong>${t}`;
+    el.onclick = () => choose(k);
+    optsEl.appendChild(el);
+  });
+
+  prevBtn.disabled = idx === 0;
+  nextBtn.textContent = idx < pool.length - 1 ? 'Next' : 'Submit';
+  updateNav();
+}
+
+function choose(k) {
+  answers[idx] = k;
+  render();
+}
+
+/* ----------------------
+   NAVIGATION
+   ---------------------- */
+prevBtn.onclick = () => { if (idx > 0) idx--; render(); };
+nextBtn.onclick = () => { if (idx < pool.length - 1) idx++; else showSubmitSuccess(); render(); };
+
+function buildNav() {
+  qNav.innerHTML = '';
+  pool.forEach((_, i) => {
+    const b = document.createElement('div');
+    b.className = 'qnum unanswered';
+    b.textContent = i + 1;
+    b.onclick = () => { idx = i; render(); };
+    qNav.appendChild(b);
+  });
+}
+
+function updateNav() {
+  [...qNav.children].forEach((btn, i) => {
+    btn.classList.toggle('unanswered', !answers[i]);
+    btn.style.outline = i === idx ? '3px solid var(--accent)' : 'none';
+  });
+
+  const currentBtn = qNav.children[idx];
+  if (currentBtn) currentBtn.scrollIntoView({ behavior: 'smooth', inline: 'center' });
+}
+
+/* ----------------------
+   SUBMISSION
+   ---------------------- */
+function showSubmitSuccess() {
+  clearInterval(interval);
+  quizCard.classList.add('hidden');
+  submitCard.classList.remove('hidden');
+
+  // Auto-go to results after 2 seconds
+  setTimeout(finish, 2000);
+}
+
+goResults.onclick = finish;
+
+async function saveAttemptToFirestore(payload) {
+  try {
+    await addDoc(collection(db, 'examAttempts'), payload);
+    showToast('Attempt saved');
+    console.log('Saved attempt:', payload);
+  } catch (err) {
+    console.error('Error saving attempt:', err);
+    showToast('Save failed');
+  }
+}
+
+function finish() {
+  submitCard.classList.add('hidden');
+  resultCard.classList.remove('hidden');
+
+  let correct = 0;
+  reviewEl.innerHTML = '';
+
+  pool.forEach((q, i) => {
+    const chosen = answers[i] || 'No answer';
+    const ok = chosen === q.a;
+    if (ok) correct++;
+
+    reviewEl.innerHTML += `
+      <div style="margin:10px 0">
+        <b>${i + 1}. ${q.q}</b><br>
+        ${ok ? '✅' : '❌'} Your: ${chosen} | Correct: ${q.a}
+      </div>`;
+  });
+
+  summaryEl.textContent = `Guest — Score: ${correct}/${pool.length}`;
+
+  const attemptNumber = getAndIncrementAttemptNumber();
+  const timeUsed = initialSecs - secsLeft;
+
+  saveAttemptToFirestore({
+    userId: 'guest',
+    deviceId,
+    attemptNumber,
+    quizType: select.value,
+    score: correct,
+    totalQuestions: pool.length,
+    timeUsed,
+    answers,
+    timestamp: Date.now(),
+    userAgent: navigator.userAgent
+  });
+}
+
+/* ----------------------
+   RESTART
+   ---------------------- */
+restartBtn.onclick = () => {
+  resultCard.classList.add('hidden');
+  startCard.classList.remove('hidden');
+  answers = {};
+  idx = 0;
+};
+document.addEventListener("contextmenu", e => e.preventDefault());
+</script>
+</body>
+</html>
